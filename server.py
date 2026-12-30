@@ -267,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not self.session_user(data):
                     return self.send_json({"error": "未登录"}, 401)
                 settings = data.get("settings") or {}
-                for key in ("accessUrls", "panel", "beszelUrl"):
+                for key in ("accessUrls", "panel", "beszelUrl", "deviceCategories"):
                     if key in body:
                         settings[key] = body[key]
                 data["settings"] = settings

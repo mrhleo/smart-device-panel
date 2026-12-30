@@ -95,6 +95,10 @@ function deviceCategories(over, fallbackGroup) {
   if (!out.some((p) => pathSegs(p)[0] === "设备位置")) push("设备位置/未分类");
   return out;
 }
+/* 界面设置的分类（存服务端同步，优先于 config.js） */
+function savedCategories() {
+  try { return JSON.parse(localStorage.getItem(SHORT + ":deviceCategories") || "{}") || {}; } catch { return {}; }
+}
 /* 从 categories 派生 group/location（图标、拓扑中心、卡片副标题沿用） */
 function deriveGroupLocation(n) {
   const kind = (n.categories || []).find((p) => pathSegs(p)[0] === "设备种类");
@@ -231,6 +235,7 @@ async function syncSettingsFromServer() {
       DEMO = params.get("demo") === "1" || !BESZEL_URL || !localStorage.getItem(SHORT + ":token");
     }
     if (st.accessUrls) localStorage.setItem(SHORT + ":accessUrls", JSON.stringify(st.accessUrls));
+    if (st.deviceCategories) localStorage.setItem(SHORT + ":deviceCategories", JSON.stringify(st.deviceCategories));
     if (st.panel) localStorage.setItem(SHORT + ":panel", JSON.stringify(st.panel));
     render();
   } catch { /* 静态模式 */ }
@@ -293,7 +298,7 @@ function mapBeszelSystem(sys, details, latestStats, containerCount) {
   const updatedMs = Date.parse(sys.updated || "");
   return deriveGroupLocation({
     id: sys.id, name: str(sys.name) || str(info.h) || "未命名设备",
-    categories: deviceCategories(over, autoGroup(sys, info, details)),
+    categories: savedCategories()[str(sys.name)] || deviceCategories(over, autoGroup(sys, info, details)),
     group: "", location: "", /* 由 deriveGroupLocation 从 categories 派生 */
     os: str(details?.os) || osName(info.os),
     kernel: str(details?.kernel) || str(info.k),
@@ -1206,6 +1211,46 @@ function openDetail(id) {
   els.detailTitle.textContent = str(n.name) || "设备详情";
   els.detailSub.textContent = [locationLabel(locationOf(n)), str(n.group), n.online ? "在线" : offlineLabel(n)].filter(Boolean).join("  ·  ");
   els.detailBody.replaceChildren(detailCells(n));
+
+  /* 分类设置（菜单化，存服务端） */
+  const catRow = el("div", "access-row");
+  catRow.append(el("span", "lbl", "分类设置"));
+  const seg = (dim, idx) => { const p = (n.categories || []).find((x) => pathSegs(x)[0] === dim); return p ? (pathSegs(p)[idx] || "") : ""; };
+  const mkField = (label, value, options) => {
+    const wrap = el("label", "cat-field");
+    wrap.append(el("span", "", label));
+    const input = el("input", "access-input");
+    input.value = value;
+    const list = el("datalist"); list.id = "dl-" + label + "-" + n.id;
+    options.forEach((o) => { const op = el("option"); op.value = o; list.append(op); });
+    input.setAttribute("list", list.id);
+    wrap.append(input, list);
+    catRow.append(wrap);
+    return input;
+  };
+  const fKind = mkField("种类", seg("设备种类", 1), ["NAS", "电脑", "服务器", "网络", "手机", "平板"]);
+  const fPlace = mkField("位置", seg("设备位置", 1) === "未分类" ? "" : seg("设备位置", 1), ["家里", "单位", "其他"]);
+  const fRoom = mkField("房间", seg("设备位置", 2), ["客厅", "书房", "主卧", "地下室", "弱电箱", "办公室", "机房"]);
+  const fConn = mkField("连接", seg("连接方式", 1), ["有线", "无线"]);
+  const catSave = el("button", "chip", "保存分类");
+  catSave.type = "button";
+  catSave.addEventListener("click", () => {
+    const cats = [];
+    if (fKind.value.trim()) cats.push("设备种类/" + fKind.value.trim());
+    const loc = [fPlace.value.trim(), fRoom.value.trim()].filter(Boolean).join("/");
+    cats.push("设备位置/" + (loc || "未分类"));
+    if (fConn.value.trim()) cats.push("连接方式/" + fConn.value.trim());
+    const map = savedCategories();
+    map[str(n.name)] = cats;
+    localStorage.setItem(SHORT + ":deviceCategories", JSON.stringify(map));
+    pushSettingsToServer({ deviceCategories: map });
+    n.categories = cats;
+    deriveGroupLocation(n);
+    render();
+    catSave.textContent = "已保存 ✓";
+  });
+  catRow.append(catSave);
+  els.detailBody.append(catRow);
   const acc = el("div", "access-row");
   acc.append(el("span", "lbl", "访问地址"));
   const accInput = el("input", "access-input");
