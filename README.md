@@ -1,4 +1,4 @@
-# Smart Device Panel · 智能设备管理面板（Beszel 家庭探针 v0.4.1）
+# Smart Device Panel · 智能设备管理面板（Beszel 家庭探针 v0.4.2）
 
 把极简探针主题 **My World · 液体玻璃我的地球** 复用到 [Beszel](https://beszel.dev)：
 独立静态前端（原生 HTML/CSS/JS，零构建），部署在 NAS 上与 Beszel Hub 并存，
@@ -172,7 +172,7 @@ Beszel 字段是压缩短键，适配层全部容错（缺失只显示 —）：
 设备卡片右下角「访问设备」打开预设网页地址（如 NAS/路由器管理页）。预设方式：`config.js` 的 `devices.<系统名>.url`，或在设备详情里填「访问地址」保存（本机 localStorage，优先于 config，清空恢复）。只填 `IP:端口` 会自动补 `http://`；无地址的设备不显示按钮。
 
 
-## 服务端版账号（v0.4.1）
+## 服务端版账号（v0.4.2）
 
 主题自带小型服务端（Python 标准库，零依赖，镜像约 20MB、内存约 15MB）：
 首次打开设置管理员账号密码，之后必须登录才能看主题，访客只看到登录页；
@@ -199,13 +199,13 @@ Beszel 字段是压缩短键，适配层全部容错（缺失只显示 —）：
    家里/单位 Agent 的 `HUB_URL` 填 `https://你的域名/beszel`。
 
 
-## 自定义端口与 Beszel 地址（v0.4.1）
+## 自定义端口与 Beszel 地址（v0.4.2）
 
 - 主题/Beszel 端口与绑定地址：复制 `.env.example` 为 `.env`，改 `THEME_PORT`/`BESZEL_PORT`（及 `THEME_BIND`/`BESZEL_BIND`）。
 - Beszel 地址：登录主题后点顶栏「账号」，在「Beszel 地址」填反代路径（如 `/beszel`，路径名可自定义，与 1Panel 反代规则一致）或 Beszel 域名，保存到服务端跨浏览器同步，不必改 `config.js`（config 里的 `beszelUrl` 仅作默认值）。
 
 
-## 小白三步上手（v0.4.1）
+## 小白三步上手（v0.4.2）
 
 1. `docker compose up -d`（自动拉取预构建镜像）。
 2. 打开面板，设置管理员账号。

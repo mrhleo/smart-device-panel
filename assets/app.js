@@ -1544,6 +1544,49 @@ els.panelSettingsReset.addEventListener("click", () => {
 });
 
 /* ---------- 主题账号（服务端版） ---------- */
+
+/* 新手向导：选 Beszel 位置 -> 测试连接 -> 保存 -> 登录 */
+const WZ_PRESETS = {
+  same: { label: "反代路径", value: "/beszel", hint: "和面板同域名，路径与反代规则一致即可。" },
+  domain: { label: "Beszel 域名", value: "https://beszel.example.com", hint: "填 Beszel 自己的完整域名。" },
+  lan: { label: "局域网地址", value: "http://192.168.1.10:8090", hint: "填 Beszel 所在设备的局域网 IP 和端口。" },
+};
+document.querySelectorAll('input[name="wzMode"]').forEach((r) => r.addEventListener("change", () => {
+  const preset = WZ_PRESETS[r.value];
+  els.wzInputLabel.firstChild.textContent = preset.label;
+  els.wzInput.value = preset.value;
+  els.wzMsg.textContent = preset.hint;
+  els.wzSave.hidden = true;
+}));
+els.wzTest.addEventListener("click", async () => {
+  const url = els.wzInput.value.trim().replace(/\/+$/, "");
+  if (!url) { els.wzMsg.textContent = "先填地址。"; return; }
+  els.wzMsg.textContent = "正在测试连接…";
+  els.wzSave.hidden = true;
+  try {
+    const res = await fetch(url + "/api/health");
+    if (!res.ok) throw new Error("status " + res.status);
+    els.wzMsg.textContent = "连接成功！这是你的 Beszel Hub。";
+    els.wzSave.hidden = false;
+  } catch {
+    els.wzMsg.textContent = "连不上。检查：Beszel 是否已启动、地址/路径是否与反代一致、浏览器能否打开这个地址。";
+  }
+});
+els.wzSave.addEventListener("click", () => {
+  const url = els.wzInput.value.trim().replace(/\/+$/, "");
+  BESZEL_URL = url;
+  localStorage.setItem(SHORT + ":beszelUrl", url);
+  pushSettingsToServer({ beszelUrl: url });
+  DEMO = !localStorage.getItem(SHORT + ":token");
+  els.wizard.close();
+  render();
+  if (DEMO) { try { els.login.showModal(); } catch { /* ignore */ } }
+});
+els.wzSkip.addEventListener("click", () => {
+  sessionStorage.setItem(SHORT + ":wzSkip", "1");
+  els.wizard.close();
+});
+
 els.accountBtn.addEventListener("click", () => {
   els.accountError.hidden = true; els.accountOk.hidden = true;
   els.accountBeszelUrl.value = BESZEL_URL;
