@@ -113,7 +113,7 @@ function locationLabel(loc) {
 }
 /* 分类树：config 定义顺序在前，设备实际路径补齐缺失节点。
    节点形状 { name, path, children: [] }，维度根 path = 维度名。 */
-function buildCategoryTree(nodes) {
+function buildCategoryTree(nodes, includeConfig = true) {
   const roots = [];
   const byPath = new Map();
   const ensure = (path) => {
@@ -139,7 +139,7 @@ function buildCategoryTree(nodes) {
     const kids = (item && typeof item === "object" && Array.isArray(item.children)) ? item.children : [];
     kids.forEach((k) => walk(k, path));
   };
-  (Array.isArray(CFG.categories) ? CFG.categories : []).forEach((t) => walk(t, ""));
+  if (includeConfig) (Array.isArray(CFG.categories) ? CFG.categories : []).forEach((t) => walk(t, ""));
   for (const n of nodes || []) (n.categories || []).forEach(ensure);
   return { roots, byPath };
 }
@@ -546,7 +546,7 @@ function renderLocations(st) {
      source 也可指向「设备种类」等任意维度，标题 title 可改。
      分区内若还有更深层级（如大类区内的房间）自动分子区。 */
   const panel = panelConfig();
-  const tree = buildCategoryTree(state.nodes || []);
+  const tree = buildCategoryTree(state.nodes || [], false);
   els.locTitle.textContent = "📍 " + panel.title;
   els.locPanel.setAttribute("aria-label", panel.title);
   const srcSegs = pathSegs(panel.source);
@@ -1508,7 +1508,8 @@ function panelSourceOptions(tree) {
   return out;
 }
 function renderPanelSettings() {
-  const tree = buildCategoryTree(state.nodes || []);
+  /* 只同步设备实际设置的自定义分类，不显示 config 预置项 */
+  const tree = buildCategoryTree(state.nodes || [], false);
   const sources = panelSourceOptions(tree);
   if (!sources.some((n) => n.path === panelDraft.source)) {
     panelDraft.source = sources[0]?.path || "设备位置";
