@@ -319,9 +319,7 @@ async function fetchBeszelNodes() {
     beszelApi("/api/collections/containers/records?perPage=500").catch(() => ({ items: [] })),
   ]);
   const sysItems = Array.isArray(systems.items) ? systems.items : [];
-  if (!sysItems.length && state.nodes?.length) {
-    throw new ApiError(401, "Beszel 返回空设备列表，登录可能已失效，请重新登录");
-  }
+  /* 空列表是合法状态（还没添加设备），不误判为登录失效 */
   const detailBy = new Map((details.items || []).map((d) => [d.system || d.id, d]));
   const contBy = new Map();
   for (const c of containers.items || []) contBy.set(c.system, (contBy.get(c.system) || 0) + 1);
